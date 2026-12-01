@@ -6,7 +6,7 @@
     {
         ["current"] = "Open", ["overdue"] = "Overdue", ["upcoming"] = "Upcoming", ["past"] = "History", ["all"] = "All"
     };
-    var returnUrl = $"{Request.Path}{Request.QueryString}";
+    var returnUrl = $"{Request.PathBase}{Request.Path}{Request.QueryString}";
 }
 
 <div class="page-head">

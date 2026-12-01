@@ -28,8 +28,7 @@ Built with **ASP.NET Core 10 (Razor Pages)**, **Entity Framework Core** and **Po
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and PostgreSQL.
 
 ```bash
-# 1. Start PostgreSQL (or use your own server and change the connection string)
-docker compose up -d
+# 1. Start PostgreSQL: your own server, or `docker compose up -d` for a test database
 
 # 2. Run the site
 dotnet run --project src/ToolBooking.Web
@@ -57,6 +56,46 @@ dotnet run --project src/ToolBooking.Web
 ```
 
 Times are stored as local wall-clock time (`timestamp without time zone`), so run the server in your office time zone.
+
+## Deploy to IIS (Windows)
+
+1. On the server, install the **ASP.NET Core 10 Hosting Bundle** (from the .NET 10 download page). Then restart IIS: `net stop was /y` and `net start w3svc`.
+2. Publish the app:
+   ```powershell
+   dotnet publish src/ToolBooking.Web -c Release -o C:\inetpub\toolbooking
+   ```
+   This makes the `web.config` for IIS (in-process hosting).
+3. In IIS Manager, add an app pool `ToolBooking`:
+   - .NET CLR version: **No Managed Code**
+   - Advanced settings → **Load User Profile: True** (keeps the admin login keys after a restart)
+4. Add a site (or an application under an existing site, for example `/toolbooking`) that points to `C:\inetpub\toolbooking` and uses the `ToolBooking` app pool. Add an **https** binding with your company certificate.
+5. Put the settings on the **app pool**, not in `web.config` or `appsettings.json` (a new publish overwrites those files):
+   ```powershell
+   $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
+   & $appcmd set config -section:system.applicationHost/applicationPools /+"[name='ToolBooking'].environmentVariables.[name='ConnectionStrings__ToolBooking',value='Host=dbserver;Database=toolbooking;Username=toolbooking;Password=SECRET']" /commit:apphost
+   & $appcmd set config -section:system.applicationHost/applicationPools /+"[name='ToolBooking'].environmentVariables.[name='Admin__Password',value='SECRET']" /commit:apphost
+   ```
+6. Open the site. On the first start the app creates the tables.
+
+To update: stop the app pool (or put an `app_offline.htm` file in the folder), publish again, start the app pool.
+
+If the site does not start (HTTP 500.30), set `stdoutLogEnabled="true"` in `web.config`, make a `logs` folder that the app pool can write to, and read the log.
+
+## PostgreSQL without Docker
+
+```sql
+CREATE USER toolbooking WITH PASSWORD 'long-secret-password';
+CREATE DATABASE toolbooking OWNER toolbooking;
+```
+
+The app user must own the database, because the app creates its tables on start. If your DBA must run the changes, set `Database__MigrateOnStartup=false` and give the DBA this script:
+
+```bash
+dotnet tool restore
+dotnet ef migrations script --idempotent --project src/ToolBooking.Web -o toolbooking.sql
+```
+
+Make a backup every day, for example `pg_dump -Fc -U toolbooking toolbooking > toolbooking.dump`, and test a restore one time.
 
 ## Database changes
 

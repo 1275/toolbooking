@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = Model.Tool.DisplayName;
     var t = Model.Tool;
-    var returnUrl = $"{Request.Path}";
+    var returnUrl = $"{Request.PathBase}{Request.Path}";
 }
 
 <div class="page-head">
