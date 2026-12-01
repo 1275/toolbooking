@@ -1,0 +1,27 @@
+@page
+@model ToolBooking.Web.Pages.Admin.LoginModel
+@{
+    ViewData["Title"] = "Admin log in";
+}
+<div class="row justify-content-center">
+    <div class="col-sm-8 col-md-5">
+        <div class="card">
+            <div class="card-body">
+                <h1 class="h4 mb-3">Admin log in</h1>
+                <p class="small text-muted">You must log in to add, change or remove tools.</p>
+                @if (Model.Error is not null)
+                {
+                    <div class="alert alert-danger py-2">@Model.Error</div>
+                }
+                <form method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Admin password</label>
+                        <input asp-for="Password" type="password" class="form-control" autofocus autocomplete="current-password" />
+                    </div>
+                    <button class="btn btn-primary w-100">Log in</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

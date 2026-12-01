@@ -1,0 +1,80 @@
+@model (IEnumerable<Booking> Bookings, DateTime Now, bool ShowTool, string ReturnUrl)
+@{
+    var list = Model.Bookings.ToList();
+}
+@if (list.Count == 0)
+{
+    <p class="text-muted mb-0">No bookings.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead>
+                <tr>
+                    @if (Model.ShowTool) { <th>Tool</th> }
+                    <th>Booked by</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in list)
+                {
+                    var (css, text) = b.Status switch
+                    {
+                        BookingStatus.Cancelled => ("status-off", "Cancelled"),
+                        BookingStatus.Returned => ("status-free", "Returned"),
+                        _ when b.IsOverdueAt(Model.Now) => ("status-late", "Overdue"),
+                        _ when b.IsActiveAt(Model.Now) => ("status-busy", "In use"),
+                        _ => ("status-upcoming", "Upcoming")
+                    };
+                    <tr>
+                        @if (Model.ShowTool)
+                        {
+                            <td><a asp-page="/Tools/Details" asp-route-id="@b.ToolId">@b.Tool?.DisplayName</a></td>
+                        }
+                        <td>
+                            @b.BookedBy
+                            @if (!string.IsNullOrWhiteSpace(b.Purpose))
+                            {
+                                <div class="small text-muted">@b.Purpose</div>
+                            }
+                        </td>
+                        <td class="text-nowrap">@b.Start.ToString("ddd d MMM yyyy HH:mm")</td>
+                        <td class="text-nowrap">
+                            @b.End.ToString("ddd d MMM yyyy HH:mm")
+                            @if (b.ReturnedAt is { } r)
+                            {
+                                <div class="small text-muted">Returned @r.ToString("d MMM HH:mm")</div>
+                            }
+                        </td>
+                        <td class="text-nowrap">@b.DurationText</td>
+                        <td><span class="status-pill @css">@text</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (b.Status == BookingStatus.Booked)
+                            {
+                                if (b.Start > Model.Now)
+                                {
+                                    <form method="post" asp-page="/Bookings/Index" asp-page-handler="Cancel" asp-route-id="@b.Id" asp-route-returnUrl="@Model.ReturnUrl" class="d-inline"
+                                          onsubmit="return confirm('Cancel this booking?')">
+                                        <button class="btn btn-sm btn-outline-danger">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page="/Bookings/Index" asp-page-handler="Return" asp-route-id="@b.Id" asp-route-returnUrl="@Model.ReturnUrl" class="d-inline">
+                                        <button class="btn btn-sm btn-outline-success">Mark returned</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

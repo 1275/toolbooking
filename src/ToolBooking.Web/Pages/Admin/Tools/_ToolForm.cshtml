@@ -1,0 +1,44 @@
+@model Tool
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="e.g. Hammer Drill" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Brand" class="form-label"></label>
+        <input asp-for="Brand" class="form-control" placeholder="e.g. Makita" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Category" class="form-label"></label>
+        <input asp-for="Category" class="form-control" list="categories" placeholder="e.g. Saws" />
+        <datalist id="categories">
+            @foreach (var c in (IEnumerable<string>)(ViewData["Categories"] ?? Array.Empty<string>()))
+            {
+                <option value="@c"></option>
+            }
+        </datalist>
+        <span asp-validation-for="Category" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ModelNumber" class="form-label"></label>
+        <input asp-for="ModelNumber" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="SerialNumber" class="form-label"></label>
+        <input asp-for="SerialNumber" class="form-control" />
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Location" class="form-label"></label>
+        <input asp-for="Location" class="form-control" placeholder="Where is it kept?" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<ToolStatus>()" class="form-select"></select>
+    </div>
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" rows="3" class="form-control" placeholder="Accessories, batteries, safety notes…"></textarea>
+    </div>
+</div>

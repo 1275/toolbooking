@@ -1,0 +1,16 @@
+# Local PostgreSQL for development: `docker compose up -d`
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: toolbooking
+      POSTGRES_USER: toolbooking
+      POSTGRES_PASSWORD: toolbooking
+    ports:
+      - "5432:5432"
+    volumes:
+      - toolbooking-db:/var/lib/postgresql/data
+
+volumes:
+  toolbooking-db:

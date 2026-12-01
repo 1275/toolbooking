@@ -1,0 +1,69 @@
+@page
+@model ScheduleModel
+@{
+    ViewData["Title"] = "Schedule";
+    var days = Enumerable.Range(0, ScheduleModel.Days).Select(i => Model.Start.AddDays(i)).ToList();
+}
+
+<div class="page-head">
+    <div>
+        <h1>Schedule</h1>
+        <p>Two weeks at a glance. Dark = booked most of the day, light = booked part of the day. Click a free day to book.</p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-outline-secondary btn-sm" asp-route-from="@Model.Start.AddDays(-7).ToString("yyyy-MM-dd")">← Week</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-route-from="">Today</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-route-from="@Model.Start.AddDays(7).ToString("yyyy-MM-dd")">Week →</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body schedule-wrap p-0">
+        <table class="schedule">
+            <thead>
+                <tr>
+                    <th class="text-start ps-2">Tool</th>
+                    @foreach (var d in days)
+                    {
+                        var cls = (d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "weekend " : "") + (d == Model.Today ? "today" : "");
+                        <th class="@cls">@d.ToString("ddd")<br />@d.ToString("d MMM")</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Tools)
+                {
+                    <tr>
+                        <td class="tool-name"><a class="text-reset" asp-page="/Tools/Details" asp-route-id="@t.Id">@t.DisplayName</a></td>
+                        @foreach (var d in days)
+                        {
+                            var (hits, hours) = Model.Cell(t.Id, d);
+                            var weekend = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "weekend" : "";
+                            if (t.Status != ToolStatus.Available)
+                            {
+                                <td class="slot off" title="@t.Status"></td>
+                            }
+                            else if (hits.Count > 0)
+                            {
+                                var title = string.Join("\n", hits.Select(b => $"{b.BookedBy}: {b.Start:d MMM HH:mm} – {b.End:d MMM HH:mm}"));
+                                <td class="slot @(hours >= 8 ? "booked" : "partial")" title="@title">
+                                    <a asp-page="/Tools/Details" asp-route-id="@t.Id" aria-label="@title"></a>
+                                </td>
+                            }
+                            else if (d >= Model.Today)
+                            {
+                                <td class="slot @weekend" title="Free – click to book">
+                                    <a asp-page="/Bookings/Create" asp-route-toolId="@t.Id" asp-route-start="@d.ToString("yyyy-MM-dd")" aria-label="Book @t.DisplayName on @d.ToString("d MMM")"></a>
+                                </td>
+                            }
+                            else
+                            {
+                                <td class="slot @weekend"></td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

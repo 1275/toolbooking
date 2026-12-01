@@ -1,0 +1,136 @@
+@page
+@model StatsModel
+@{
+    ViewData["Title"] = "Statistics";
+    var r = Model.Report;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var monthMax = Math.Max(1, r.BookingsPerMonth.Max(m => m.Value));
+    var peopleBars = (r.People.Select(p => new LabelValue($"{p.Name} ({p.Bookings})", p.Hours)), "N0", " h");
+    var categoryBars = (r.HoursByCategory.AsEnumerable(), "N0", " h");
+    var unitBars = (r.BookingsByUnit.AsEnumerable(), "0", "");
+    var weekdayBars = (r.BookingsByWeekday.AsEnumerable(), "0", "");
+}
+
+<div class="page-head">
+    <div>
+        <h1>Statistics</h1>
+        <p>@r.From.ToString("d MMM yyyy") – @r.To.ToString("d MMM yyyy")</p>
+    </div>
+    <div class="btn-group">
+        @foreach (var d in StatsService.AllowedPeriods)
+        {
+            <a class="btn btn-sm @(r.PeriodDays == d ? "btn-primary" : "btn-outline-primary")" asp-route-days="@d">
+                @(d == 365 ? "1 year" : $"{d} days")
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+    <div class="col"><div class="card card-body kpi"><div class="value">@r.ToolCount</div><div class="label">tools (@r.AvailableToolCount bookable)</div></div></div>
+    <div class="col"><div class="card card-body kpi"><div class="value">@r.InUseNow</div><div class="label">in use now</div></div></div>
+    <div class="col"><div class="card card-body kpi"><div class="value @(r.Overdue > 0 ? "text-danger" : "")">@r.Overdue</div><div class="label">overdue</div></div></div>
+    <div class="col"><div class="card card-body kpi"><div class="value">@r.BookingsInPeriod</div><div class="label">bookings in period</div></div></div>
+    <div class="col"><div class="card card-body kpi"><div class="value">@r.HoursInPeriod.ToString("N0")</div><div class="label">hours booked</div></div></div>
+    <div class="col"><div class="card card-body kpi"><div class="value">@r.OverallUtilizationPercent.ToString("0.#")%</div><div class="label">overall use</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Use per tool</h2>
+                <p class="small text-muted">Share of the period each tool was booked (24 h a day).</p>
+                @if (r.Tools.Count == 0)
+                {
+                    <p class="text-muted">No tools.</p>
+                }
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr><th>Tool</th><th class="text-end">Bookings</th><th class="text-end">Hours</th><th style="width:30%">Use</th><th>Last used</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in r.Tools)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-page="/Tools/Details" asp-route-id="@t.Tool.Id">@t.Tool.DisplayName</a>
+                                        @if (t.Tool.Status == ToolStatus.Retired) { <span class="small text-muted">(retired)</span> }
+                                    </td>
+                                    <td class="text-end">@t.Bookings</td>
+                                    <td class="text-end">@t.Hours.ToString("N0")</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="bar-track flex-grow-1"><div class="bar-fill" style="width:@(Math.Min(100, t.UtilizationPercent).ToString("0.#", inv))%"></div></div>
+                                            <span class="small text-nowrap" style="width:3.2rem;text-align:right">@t.UtilizationPercent.ToString("0.#")%</span>
+                                        </div>
+                                    </td>
+                                    <td class="small text-nowrap">@(t.LastUsed?.ToString("d MMM yyyy") ?? "Never")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5">Top people (hours)</h2>
+                <partial name="_Bars" model="peopleBars" />
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5">Hours per category</h2>
+                <partial name="_Bars" model="categoryBars" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Bookings per month</h2>
+                <p class="small text-muted mb-0">Last 12 months, by start date.</p>
+                <div class="col-chart" role="img" aria-label="Bookings per month">
+                    @foreach (var m in r.BookingsPerMonth)
+                    {
+                        <div class="col" title="@m.Label: @m.Value bookings">
+                            <div class="v">@(m.Value > 0 ? m.Value.ToString("0") : "")</div>
+                            <div class="bar" style="height:@((100 * m.Value / monthMax).ToString("0.#", inv))%"></div>
+                            <div class="l">@m.Label</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Booked by</h2>
+                <partial name="_Bars" model="unitBars" />
+                <hr />
+                <div class="small text-muted">
+                    Average booking: <strong>@r.AverageBookingHours.ToString("N1") h</strong><br />
+                    Upcoming bookings: <strong>@r.UpcomingBookings</strong><br />
+                    Cancelled in period: <strong>@r.CancelledInPeriod</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Start day</h2>
+                <partial name="_Bars" model="weekdayBars" />
+            </div>
+        </div>
+    </div>
+</div>

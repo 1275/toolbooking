@@ -1,0 +1,36 @@
+@page "{id:int}"
+@model ToolBooking.Web.Pages.Admin.Tools.DeleteModel
+@{
+    ViewData["Title"] = "Remove tool";
+}
+<div class="page-head"><div><h1>Remove @Model.Tool.DisplayName</h1></div></div>
+
+<div class="row g-3">
+    @if (Model.Tool.Status != ToolStatus.Retired)
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h2 class="h5">Retire (recommended)</h2>
+                    <p class="flex-grow-1">The tool disappears from the booking pages, but its @Model.BookingCount booking(s) stay in the statistics. You can set it back to Available later.</p>
+                    <form method="post" asp-page-handler="Retire" asp-route-id="@Model.Tool.Id">
+                        <button class="btn btn-warning">Retire tool</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+    <div class="col-md-6">
+        <div class="card h-100 border border-danger">
+            <div class="card-body d-flex flex-column">
+                <h2 class="h5 text-danger">Delete for good</h2>
+                <p class="flex-grow-1">This deletes the tool <strong>and all @Model.BookingCount booking(s)</strong> for it. You cannot undo this.</p>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Tool.Id"
+                      onsubmit="return confirm('Delete @Model.Tool.DisplayName and all its bookings?')">
+                    <button class="btn btn-danger">Delete tool</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<a asp-page="Index" class="btn btn-link mt-3 px-0">← Back</a>

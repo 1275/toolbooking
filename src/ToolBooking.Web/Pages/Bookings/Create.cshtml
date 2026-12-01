@@ -1,0 +1,117 @@
+@page
+@model ToolBooking.Web.Pages.Bookings.CreateModel
+@{
+    ViewData["Title"] = "Book a tool";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Book a tool</h1>
+        <p>Pick the tool, the start time and how long you need it.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" data-booking-form>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.ToolId" class="form-label"></label>
+                        <select asp-for="Input.ToolId" class="form-select"
+                                onchange="location.href='?toolId=' + this.value + '&start=' + encodeURIComponent(document.getElementById('Input_Start').value)">
+                            <option value="">— Select a tool —</option>
+                            @foreach (var g in Model.Tools.GroupBy(t => t.Category))
+                            {
+                                <optgroup label="@g.Key">
+                                    @foreach (var t in g)
+                                    {
+                                        <option value="@t.Id">@t.DisplayName@(t.ModelNumber is null ? "" : $" ({t.ModelNumber})")</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.ToolId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.BookedBy" class="form-label"></label>
+                        <input asp-for="Input.BookedBy" class="form-control" data-remember-name autocomplete="name" />
+                        <span asp-validation-for="Input.BookedBy" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Start" class="form-label"></label>
+                        <input asp-for="Input.Start" type="datetime-local" class="form-control" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                        <span asp-validation-for="Input.Start" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-1">
+                        <label asp-for="Input.Amount" class="form-label"></label>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <input asp-for="Input.Amount" type="number" min="1" class="form-control" style="width: 6rem" />
+                            <div class="btn-group" role="group" aria-label="Unit">
+                                @foreach (var u in Enum.GetValues<DurationUnit>())
+                                {
+                                    <input type="radio" class="btn-check" name="Input.Unit" id="unit-@u" value="@u" checked="@(Model.Input.Unit == u)" autocomplete="off" />
+                                    <label class="btn btn-outline-primary" for="unit-@u">@u</label>
+                                }
+                            </div>
+                        </div>
+                        <span asp-validation-for="Input.Amount" class="text-danger small"></span>
+                    </div>
+                    <div class="end-preview mb-3" id="endPreview"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.Purpose" class="form-label"></label>
+                        <input asp-for="Input.Purpose" class="form-control" placeholder="e.g. Job at Smith St, demolition" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Book</button>
+                    <a asp-page="/Index" class="btn btn-link">Back</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (Model.SelectedTool is { } tool)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">@tool.DisplayName — booked times</h2>
+                    @if (tool.Status != ToolStatus.Available)
+                    {
+                        <div class="alert alert-warning py-2">This tool is @tool.Status.ToString().ToLower() and cannot be booked.</div>
+                    }
+                    @if (Model.SelectedToolBookings.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No open bookings. The tool is free.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var b in Model.SelectedToolBookings)
+                            {
+                                <li class="list-group-item px-0">
+                                    <strong>@b.Start.ToString("ddd d MMM HH:mm")</strong> → <strong>@b.End.ToString("ddd d MMM HH:mm")</strong>
+                                    <span class="text-muted">· @b.BookedBy</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card card-body text-muted">Select a tool to see when it is already booked.</div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

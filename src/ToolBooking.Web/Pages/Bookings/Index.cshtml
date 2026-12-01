@@ -1,0 +1,46 @@
+@page
+@model ToolBooking.Web.Pages.Bookings.IndexModel
+@{
+    ViewData["Title"] = "Bookings";
+    var labels = new Dictionary<string, string>
+    {
+        ["current"] = "Open", ["overdue"] = "Overdue", ["upcoming"] = "Upcoming", ["past"] = "History", ["all"] = "All"
+    };
+    var returnUrl = $"{Request.Path}{Request.QueryString}";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Bookings</h1>
+        <p>Cancel a booking before it starts. Mark a tool as returned when you are done with it.</p>
+    </div>
+    <a class="btn btn-primary" asp-page="/Bookings/Create">+ New booking</a>
+</div>
+
+<ul class="nav nav-pills mb-3">
+    @foreach (var v in ToolBooking.Web.Pages.Bookings.IndexModel.Views)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.View == v ? "active" : "")" asp-route-view="@v" asp-route-person="@Model.Person" asp-route-toolId="@Model.ToolId">@labels[v]</a>
+        </li>
+    }
+</ul>
+
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="hidden" name="view" value="@Model.View" />
+    <input type="search" name="person" value="@Model.Person" class="form-control form-control-sm" placeholder="Person…" style="width: 12rem" />
+    <select name="toolId" class="form-select form-select-sm" style="width: 14rem">
+        <option value="">All tools</option>
+        @foreach (var t in Model.Tools)
+        {
+            <option value="@t.Id" selected="@(t.Id == Model.ToolId)">@t.DisplayName</option>
+        }
+    </select>
+    <button class="btn btn-sm btn-outline-secondary">Filter</button>
+</form>
+
+<div class="card">
+    <div class="card-body">
+        <partial name="_BookingTable" model="(Model.Items.AsEnumerable(), Model.Now, true, returnUrl)" />
+    </div>
+</div>

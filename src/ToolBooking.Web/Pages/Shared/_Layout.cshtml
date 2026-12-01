@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Tool Booking</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+        string Active(string prefix) => page.StartsWith(prefix) ? "active" : "";
+    }
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark tb-nav mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-page="/Index">🔧 Tool Booking</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link @(page == "/Index" || page.StartsWith("/Tools") ? "active" : "")" asp-page="/Index">Tools</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Schedule")" asp-page="/Schedule">Schedule</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Bookings")" asp-page="/Bookings/Index">Bookings</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Stats")" asp-page="/Stats">Statistics</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Admin/Tools")" asp-page="/Admin/Tools/Index">Manage tools</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        <a class="btn btn-warning btn-sm fw-semibold" asp-page="/Bookings/Create">+ Book a tool</a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form method="post" asp-page="/Admin/Logout" class="m-0">
+                                <button type="submit" class="btn btn-outline-light btn-sm">Log out admin</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-5">
+            @if (TempData["Message"] is string msg)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @msg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @err
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

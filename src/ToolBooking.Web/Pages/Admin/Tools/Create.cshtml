@@ -1,0 +1,18 @@
+@page
+@model ToolBooking.Web.Pages.Admin.Tools.CreateModel
+@{
+    ViewData["Title"] = "Add tool";
+}
+<div class="page-head"><div><h1>Add tool</h1></div></div>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            <partial name="_ToolForm" for="Tool" />
+            <div class="mt-4">
+                <button class="btn btn-primary">Add tool</button>
+                <a asp-page="Index" class="btn btn-link">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

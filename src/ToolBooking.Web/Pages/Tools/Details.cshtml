@@ -1,0 +1,58 @@
+@page "{id:int}"
+@model ToolBooking.Web.Pages.Tools.DetailsModel
+@{
+    ViewData["Title"] = Model.Tool.DisplayName;
+    var t = Model.Tool;
+    var returnUrl = $"{Request.Path}";
+}
+
+<div class="page-head">
+    <div>
+        <h1>@t.DisplayName <span class="status-pill @Model.State.Css align-middle ms-1">@Model.State.Text</span></h1>
+        <p>@t.Category@(t.ModelNumber is null ? "" : $" · Model {t.ModelNumber}")@(t.Location is null ? "" : $" · 📍 {t.Location}")</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (t.Status == ToolStatus.Available)
+        {
+            <a class="btn btn-primary" asp-page="/Bookings/Create" asp-route-toolId="@t.Id">Book this tool</a>
+        }
+        <a class="btn btn-outline-secondary" asp-page="/Admin/Tools/Edit" asp-route-id="@t.Id">Edit</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">About</h2>
+                <p class="mb-2">@(string.IsNullOrWhiteSpace(t.Description) ? "No description." : t.Description)</p>
+                <dl class="row small mb-0">
+                    @if (t.SerialNumber is not null) { <dt class="col-sm-3">Serial number</dt><dd class="col-sm-9">@t.SerialNumber</dd> }
+                    <dt class="col-sm-3">Added</dt><dd class="col-sm-9">@t.CreatedAt.ToString("d MMM yyyy")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body kpi d-flex flex-column justify-content-center gap-3">
+                <div><div class="value">@Model.TotalBookings</div><div class="label">bookings so far</div></div>
+                <div><div class="value">@Model.TotalHours.ToString("N0")</div><div class="label">hours booked so far</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">Open bookings</h2>
+        <partial name="_BookingTable" model="(Model.Open.AsEnumerable(), Model.Now, false, returnUrl)" />
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5">History</h2>
+        <partial name="_BookingTable" model="(Model.History.AsEnumerable(), Model.Now, false, returnUrl)" />
+    </div>
+</div>

@@ -1,0 +1,25 @@
+@page "{id:int}"
+@model ToolBooking.Web.Pages.Admin.Tools.EditModel
+@{
+    ViewData["Title"] = "Edit tool";
+}
+<div class="page-head"><div><h1>Edit @Model.Tool.DisplayName</h1></div></div>
+@if (Model.OpenBookings > 0)
+{
+    <div class="alert alert-info py-2">
+        This tool has @Model.OpenBookings open booking(s). If you set it to Maintenance or Retired, those bookings stay, but nobody can make new ones.
+    </div>
+}
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            <partial name="_ToolForm" for="Tool" />
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary">Save</button>
+                <a asp-page="Index" class="btn btn-link">Cancel</a>
+                <a asp-page="Delete" asp-route-id="@Model.Tool.Id" class="btn btn-outline-danger ms-auto">Remove tool</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
